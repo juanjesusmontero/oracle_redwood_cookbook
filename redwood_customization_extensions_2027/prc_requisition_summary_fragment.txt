@@ -1,0 +1,75 @@
+fragment requisition-summary, placed on the requisition details page (26D pod, 2026-12-13)
+
+=== 1. Fragment JSON (requisition-summary-fragment.json) ===
+{
+  "description": "Shows three extra values for the requisition on screen. Input: requisitionNumber.",
+  "eventListeners": {
+    "vbEnter": { "chains": [ { "chain": "loadSummary" } ] }
+  },
+  "events": {},
+  "imports": {
+    "components": {
+      "oj-c-form-layout": { "path": "oj-c/form-layout" },
+      "oj-c-input-text": { "path": "oj-c/input-text" }
+    }
+  },
+  "types": {},
+  "variables": {
+    "requisitionNumber": {
+      "type": "string", "input": "fromCaller", "required": true,
+      "onValueChanged": { "chains": [ { "chain": "loadSummary" } ] }
+    },
+    "lifecycleStatus": { "type": "string" },
+    "submittedOn": { "type": "string" },
+    "approvedOn": { "type": "string" }
+  }
+}
+
+=== 2. Fragment HTML (requisition-summary-fragment.html) ===
+<!-- No oj-flex on the outer div: in a dynamic container section it stretched the fragment to ~1400 px -->
+<div class="oj-sm-padding-4x-vertical">
+  <h2 class="oj-typography-heading-xs">Requisition summary</h2>
+  <oj-c-form-layout max-columns="3" direction="row" readonly="true">
+    <oj-c-input-text label-hint="Lifecycle status" value="[[ $variables.lifecycleStatus ]]" readonly="true"></oj-c-input-text>
+    <oj-c-input-text label-hint="Submitted on" value="[[ $variables.submittedOn ]]" readonly="true"></oj-c-input-text>
+    <oj-c-input-text label-hint="Approved on" value="[[ $variables.approvedOn ]]" readonly="true"></oj-c-input-text>
+  </oj-c-form-layout>
+</div>
+
+=== 3. Fragment action chain loadSummary (run body) ===
+const { $variables } = context;
+const reqNumber = $variables.requisitionNumber;   // can arrive after the fragment opens
+if (!reqNumber) { return; }
+const response = await Actions.callRest(context, {
+  endpoint: 'purchaseRequisitions/getFscmRestApiResources11_13_18_05PurchaseRequisitions',
+  uriParams: {
+    q: "Requisition='" + reqNumber + "'",
+    fields: 'Requisition,LifecycleStatus,SubmissionDate,ApprovedDate',
+    onlyData: 'true',
+  },
+});
+if (!response.ok || response.body.items.length !== 1) {
+  $variables.lifecycleStatus = 'Could not read requisition ' + reqNumber + ' (status ' + response.status + ')';
+  return;
+}
+const req = response.body.items[0];
+$variables.lifecycleStatus = req.LifecycleStatus || '-';
+$variables.submittedOn = req.SubmissionDate ? req.SubmissionDate.substring(0, 10) : '-';
+$variables.approvedOn = req.ApprovedDate ? req.ApprovedDate.substring(0, 10) : '-';
+
+Note: inside the extension's own fragment the endpoint has NO "site_<extension>:" prefix
+(the action chain on Oracle's page needed it).
+
+=== 4. Page extension template (requisitiondetails-page-template-x.html) ===
+<template id="section">
+  <oj-vb-fragment bridge="[[vbBridge]]" name="requisition-summary">
+    <oj-vb-fragment-param name="requisitionNumber" value="[[ $base.variables.pageContextRequisitionNumber ]]"></oj-vb-fragment-param>
+  </oj-vb-fragment>
+</template>
+
+=== 5. Container rule VB Studio created (requisitiondetails-page-x.json, excerpt) ===
+"addSubLayouts": { "/containerLayout1": { "case1": {
+  "label": "Case 1 (Copy)", "layoutType": "container",
+  "layout": { "displayProperties": [ "section", "template1" ],
+              "sectionTemplateMap": { "section": "section", "template1": "/template1" } } } } }
+Before "Default Section" (template1) was added back, only our section showed and Oracle's content was hidden.

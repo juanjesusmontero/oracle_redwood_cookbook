@@ -1,0 +1,1 @@
+[[ $fields.<line>.RequestedShipDate.$initialValue() && $fields.<line>.RequestedShipDate.$value() < $fields.<line>.RequestedShipDate.$initialValue() ]]

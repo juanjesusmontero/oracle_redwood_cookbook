@@ -1,0 +1,1 @@
+[[ 'You moved the ship date from ' + $fields.<line>.RequestedShipDate.$initialValue() + ' to ' + $fields.<line>.RequestedShipDate.$value() + '. Please check with the warehouse.' ]]

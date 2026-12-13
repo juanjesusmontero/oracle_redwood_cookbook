@@ -1,0 +1,4 @@
+$fields.purchaseRequisitionsLine.ItemTypeLookupCode.$value()
+
+Case value for "Goods billed by quantity": QUANTITY
+(Found with the DebugPrintValues validation, 26D test pod, 2026-12-13.)

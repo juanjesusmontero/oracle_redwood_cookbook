@@ -1,0 +1,1 @@
+[[ JSON.stringify($fields.$value(), null, 2) ]]
